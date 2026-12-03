@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { copyFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { run } from '../lib/exec.mjs';
 import { mountClient } from '../lib/testkit/index.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -29,7 +29,7 @@ test('a React 18.3.1 production build mounts without React.act', async () => {
         },
       }),
     );
-    execFileSync('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error'], {
+    run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error'], {
       cwd: dir,
       env: { ...process.env, NODE_ENV: 'development', npm_config_cache: cache },
       stdio: 'pipe',
