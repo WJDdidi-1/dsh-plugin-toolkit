@@ -14,6 +14,8 @@ Everything a [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
 
 ```sh
 npx dsh-plugin-toolkit@latest init ./my-panel --name my-panel   # a plugin that already passes the checks
+cd my-panel
+npm install                                                      # the scaffold's dev dependencies
 npx dsh-plugin-toolkit@latest verify .                          # pack it, install the tarball, mount the panel
 npx dsh-plugin-toolkit@latest release --pr --merge              # tag, wait for npm, update the index, open and merge the PR
 ```
@@ -674,9 +676,10 @@ $ npm run benchmark
 ```
 
 (`node scripts/benchmark-audit.mjs` runs the same harness without npm's banner.)
-The tarball ships both that script and the list it reads, so the command runs in
-a checkout and in an installed copy. The test suite packs the package, installs
-the tarball into a temp directory and runs the documented command there;
+The tarball ships that script, and the eight repositories are built into it, so
+the command runs in a checkout and in an installed copy. The test suite packs
+the package, installs the tarball into a temp directory and runs the documented
+command there;
 [`docs/benchmark-tarball.md`](https://github.com/WJDdidi-1/dsh-plugin-toolkit/blob/main/docs/benchmark-tarball.md)
 records the packaging gap this closes.
 

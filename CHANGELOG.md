@@ -1,5 +1,17 @@
 ## Unreleased
 
+- **`verify` mounts a React 18.3.1 production build again (Issue #274).**
+  React 18's production build keeps `React.act` as a function that throws, so
+  the mount treated it as usable and `NODE_ENV=production dsh-plugin verify .`
+  failed with `act(...) is not supported in production builds of React`.
+  The testkit now detects that exact stub and uses the existing `setImmediate`
+  fallback; other act errors are rethrown. A regression test installs React
+  18.3.1 in production and mounts the client bundle.
+- **The README gets from `init` to `verify` without a dead end.** The first
+  screen now shows `cd my-panel` and `npm install` before `verify .`.
+- **The tarball no longer ships test fixtures or the internal audit.** The six
+  files under `fixtures/` and `docs/ecosystem-audit-2026-11-03.txt` are removed
+  from `package.json`'s `files`; tests still read the checkout fixtures.
 - **The test matrix runs the current Node LTS lines too.** `ci.yml` covered
   Node 18, 20 and 22 only, while `engines` accepts every Node above 18, so the
   LTS releases users actually run were never exercised. The matrix now adds
