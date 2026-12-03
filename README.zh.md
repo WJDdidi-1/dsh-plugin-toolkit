@@ -8,6 +8,8 @@
 
 ```sh
 npx dsh-plugin-toolkit@latest init ./my-panel --name my-panel   # 生成一个已经能通过检查的插件
+cd my-panel
+npm install                                                      # 安装脚手架的开发依赖
 npx dsh-plugin-toolkit@latest verify .                          # 打包、安装 tarball、真的把面板挂起来
 npx dsh-plugin-toolkit@latest release --pr --merge              # 打 tag、等 npm、更新索引、开 PR 并合并
 ```
