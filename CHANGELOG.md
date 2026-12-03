@@ -1,4 +1,4 @@
-## Unreleased
+## 0.23.2
 
 - **`verify` mounts a React 18.3.1 production build again (Issue #274).**
   React 18's production build keeps `React.act` as a function that throws, so
