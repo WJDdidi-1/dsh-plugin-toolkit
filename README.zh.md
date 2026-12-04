@@ -14,6 +14,8 @@ npx dsh-plugin-toolkit@latest verify .                          # 打包、安�
 npx dsh-plugin-toolkit@latest release --pr --merge              # 打 tag、等 npm、更新索引、开 PR 并合并
 ```
 
+想从零走一遍？看[从零做一个 DSH 插件](docs/from-zero-to-a-dsh-plugin.md)。
+
 ## 面板
 
 ![Plugin doctor 标签页，正在检查一个有两项没过的插件](https://raw.githubusercontent.com/WJDdidi-1/dsh-plugin-toolkit/main/docs/panel.png)
