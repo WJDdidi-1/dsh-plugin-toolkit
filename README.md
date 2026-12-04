@@ -1207,6 +1207,20 @@ updated /Users/me/market-repo/market/index.json on market/0.4.0
 merged
 ```
 
+### Letting readers find the plugin in Discover
+
+Discover, the plugin page of DeepSeek Harness `>=0.2.1`, is experimental and
+ships without an index: each reader adds the URL of a market index themselves.
+So the README should say which index the plugin is filed in. The URL is the raw
+address of the market index that `release` keeps up to date
+(`market/index.json`). For this toolkit it is:
+
+```
+https://raw.githubusercontent.com/WJDdidi-1/ai-context-doctor/main/market/index.json
+```
+
+The file is the same one `release` writes; nothing in the release flow changes.
+
 ## Exit codes
 
 | Code | Meaning |
