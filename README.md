@@ -1207,6 +1207,21 @@ updated /Users/me/market-repo/market/index.json on market/0.4.0
 merged
 ```
 
+### Letting readers find the plugin in Discover
+
+The **Discover** tab on the Plugins page ships with no index: each reader adds
+the URL of a market index themselves. It is experimental and off by default —
+first turn on **Custom plugin indexes** under **Plugins → Experimental
+plugins** (the label in DSH 0.2.2). This toolkit is listed in the index below;
+add that URL in Discover. It is the raw address of the market index that
+`release` keeps up to date (`market/index.json`):
+
+```
+https://raw.githubusercontent.com/WJDdidi-1/ai-context-doctor/main/market/index.json
+```
+
+The file is the same one `release` writes; nothing in the release flow changes.
+
 ## Exit codes
 
 | Code | Meaning |

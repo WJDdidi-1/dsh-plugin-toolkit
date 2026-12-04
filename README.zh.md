@@ -202,6 +202,16 @@ npx dsh-plugin-toolkit@latest dev ./my-plugin --host http://127.0.0.1:54133
 
 索引在别人的仓库里时用 `--market <dir>`，它会对着那个目录做第 4–6 步。
 
+### 让读者在 Discover 里找到你的插件
+
+**Plugins** 页的 **Discover** 标签不自带索引：每个读者自己添加一个市场索引的 URL。它是实验性功能，默认关闭——先在 **Plugins → Experimental plugins** 里打开 **Custom plugin indexes**（DSH 0.2.2 的叫法）。本工具登记在下面这个索引里，把这个 URL 加进 Discover 即可。它就是 `release` 一直维护的那份市场索引（`market/index.json`）的 raw 地址：
+
+```
+https://raw.githubusercontent.com/WJDdidi-1/ai-context-doctor/main/market/index.json
+```
+
+文件还是 `release` 写的那一份，发布流程不变。
+
 ## 还没有的
 
 - 不做插件市场本身，也不代替 `dsh plugin add`；
