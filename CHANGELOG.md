@@ -22,9 +22,13 @@
   plugin folder is the working directory, a relative path when that stays
   inside it, otherwise the absolute path. Exit code, stage and `check` name
   are unchanged.
-- **The tutorial matches the published package.** Its first pitfall shows the
-  new `verify` output, and its third pitfall and `docs/repair.md` describe the
-  `"."` / `"./"` reason and the `also packed` notice.
+- **The README says how to find the plugin in Discover and points to a new
+  tutorial.** A new section gives the URL of the market index this toolkit is
+  listed in, because the **Discover** tab ships with no index. The from-zero
+  tutorial (in the repository, in Chinese) covers the install pitfalls met
+  while shipping 0.23.1 and 0.23.2; its first pitfall shows the new `verify`
+  output, and its third pitfall and `docs/repair.md` describe the `"."` /
+  `"./"` reason and the `also packed` notice.
 
 ## 0.23.2
 
