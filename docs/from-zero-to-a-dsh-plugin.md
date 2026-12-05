@@ -2,7 +2,7 @@
 
 如果你想给自己或团队写一个 DeepSeek Harness（DSH）插件，最容易卡住的往往不是业务逻辑，而是包结构：`package.json` 里的导出字段、补丁声明、`files` 白名单，以及客户端面板怎么在没有浏览器的情况下跑测试。
 
-这篇教程以 `dsh-plugin-toolkit@0.23.2` 为准，带你从空目录初始化一个名为 `hello-dsh` 的右侧栏面板插件，走完开发、测试、体检、打包验证的全过程，并拆解三个常见坑在 `0.23.2` 里是怎么处理的。
+这篇教程以 `dsh-plugin-toolkit@0.23.3` 为准，带你从空目录初始化一个名为 `hello-dsh` 的右侧栏面板插件，走完开发、测试、体检、打包验证的全过程，并拆解三个常见坑在 `0.23.3` 里是怎么处理的。
 
 ## 环境要求
 
@@ -15,7 +15,7 @@
 在一个干净的工作目录下，运行脚手架命令创建 `hello-dsh`：
 
 ```sh
-npx dsh-plugin-toolkit@0.23.2 init ./hello-dsh --name hello-dsh --title "Hello DSH"
+npx dsh-plugin-toolkit@0.23.3 init ./hello-dsh --name hello-dsh --title "Hello DSH"
 ```
 
 实际输出（第一行路径会展开为当前工作目录的绝对路径）：
@@ -53,7 +53,7 @@ dsh-plugin verify: stopped at mount
 
 在插件目录之外运行时（例如 `verify hello-dsh`），最后一句换成 `cd hello-dsh && npm install --save-dev jsdom react react-dom`。已发布的 `0.23.2` 及更早版本把同一种情况写成 `the installed bundle does not mount: …`，还带一个解析后的绝对路径；输出虽然停在「挂载」这一步，Bundle 本身并没有问题，照最后一句装上依赖再跑即可。
 
-在 `dsh-plugin-toolkit@0.23.2` 中，包内 `README.md` 首屏已经把完整顺序补齐为：
+在 `dsh-plugin-toolkit@0.23.3` 中，包内 `README.md` 首屏已经把完整顺序补齐为：
 
 ```sh
 npx dsh-plugin-toolkit@latest init ./my-panel --name my-panel
@@ -163,7 +163,7 @@ ok  packed 5 file(s), installed the tarball, mounted the panel
 - **如何发现**：在 CI 或本地环境设置 `NODE_ENV=production` 后运行 `dsh-plugin verify .` 时稳定复现（对应 Issue #274）。
 - **`0.23.2` 的处理方式**：`lib/testkit/mount.mjs` 针对 React 18 且 `NODE_ENV === 'production'` 的情况增加了探针调用——捕获到 `not supported in production builds of React` 这条报错时，自动回退到原有的 `setImmediate` 调度等待逻辑；其他 `act` 异常仍原样抛出。
 
-使用 `0.23.2` 时，可以用下面这条命令自行确认生产模式下的 `verify` 已经正常通过：
+使用 `0.23.2` 及更高版本时，可以用下面这条命令自行确认生产模式下的 `verify` 已经正常通过：
 
 ```sh
 NODE_ENV=production npx dsh-plugin verify .
@@ -208,8 +208,8 @@ hello-dsh-0.1.0.tgz
 
 - **为什么重要**：`package.json` 的 `files` 字段决定了哪些文件会被 `npm pack` 打包发布。如果漏掉 `client.js` 或 `cordis.patch.yml`，本地测试和 `doctor` 看工作区文件都在，但用户安装后的包里缺文件，面板会直接加载失败；反过来，如果把测试夹具或内部文档写进 `files`，又会把无关文件一起发布出去。
 - **如何发现**：发布前跑 `npm pack --dry-run` 查看 `Tarball Contents`，或者像 `dsh-plugin-toolkit` 那样把安装后的 tarball 作为测试边界来检查。
-- **`0.23.2` 的处理方式**：`hello-dsh` 脚手架生成的 `files` 白名单默认只包含运行所需的 4 个文件（`index.js`、`client.js`、`cordis.patch.yml`、`README.md`，外加 npm 自动包含的 `package.json`），不会把 `test/` 或 `.github/` 打进包里；同时 `dsh-plugin-toolkit@0.23.2` 自身也从 `package.json` 的 `files` 列表里移除了 6 个 `fixtures/` 测试夹具文件和内部审计文件 `docs/ecosystem-audit-2026-11-03.txt`。
-- **两个 `0.23.2` 还不会提醒的情况（`main` 分支已补上，待下一个版本发布）**：① `files` 写成 `["."]` 或 `["./"]` 看着像「全部打包」，实际一个文件都匹配不上（`"."` 在 npm 8–11 下都是如此，`"./"` 至少在 Node 18 自带的 npm 8 下如此），包里只剩 npm 总是包含的那几个文件。`doctor` 报缺文件时会附上这个原因，并建议列明文件或改用 `"**/*"`。② `files` 写得太宽时，测试、CI 配置和内部文档会跟着发布，而 `doctor` 只看工作区、看不出来。`verify` 会真实打包，并对包里疑似不该发布的文件给一行 `! also packed: …` 提示；它只是提示，不判失败。发布前跑一次 `verify` 就能看到。
+- **`0.23.2` 起的处理方式**：`hello-dsh` 脚手架生成的 `files` 白名单默认只包含运行所需的 4 个文件（`index.js`、`client.js`、`cordis.patch.yml`、`README.md`，外加 npm 自动包含的 `package.json`），不会把 `test/` 或 `.github/` 打进包里；同时 `dsh-plugin-toolkit` 自身从 `0.23.2` 起也从 `package.json` 的 `files` 列表里移除了 6 个 `fixtures/` 测试夹具文件和内部审计文件 `docs/ecosystem-audit-2026-11-03.txt`。
+- **两个 `0.23.2` 还不会提醒的情况（`0.23.3` 已补上）**：① `files` 写成 `["."]` 或 `["./"]` 看着像「全部打包」，实际一个文件都匹配不上（`"."` 在 npm 8–11 下都是如此，`"./"` 至少在 Node 18 自带的 npm 8 下如此），包里只剩 npm 总是包含的那几个文件。`doctor` 报缺文件时会附上这个原因，并建议列明文件或改用 `"**/*"`。② `files` 写得太宽时，测试、CI 配置和内部文档会跟着发布，而 `doctor` 只看工作区、看不出来。`verify` 会真实打包，并对包里疑似不该发布的文件给一行 `! also packed: …` 提示；它只是提示，不判失败。发布前跑一次 `verify` 就能看到。
 
 ## 5. 安装到 DSH 与后续发布（未在本机实际运行）
 
@@ -237,7 +237,7 @@ npx dsh-plugin release . --dry-run
 
 | 阶段 | 命令 | 作用 |
 | --- | --- | --- |
-| 初始化 | `npx dsh-plugin-toolkit@0.23.2 init ./hello-dsh --name hello-dsh --title "Hello DSH"` | 生成可直接通过检查的插件骨架 |
+| 初始化 | `npx dsh-plugin-toolkit@0.23.3 init ./hello-dsh --name hello-dsh --title "Hello DSH"` | 生成可直接通过检查的插件骨架 |
 | 单元测试 | `npm test` | 在 `jsdom` 中挂载 `client.js` 并测试交互 |
 | 快速预览 | `npx dsh-plugin mount ./client.js` | 在终端打印面板渲染文本 |
 | 静态体检 | `npm run doctor` | 检查 manifest、导出、补丁与 README |
