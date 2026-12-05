@@ -1,3 +1,34 @@
+## 0.23.3
+
+- **`doctor` and `verify` say why a bare `"."` or `"./"` in `files` loses
+  files.** Both entries read as "everything in the folder" but are not: `"."`
+  matches nothing in npm 8 through 11, and `"./"` matches nothing in npm 8
+  (the npm of Node 18) and only means everything from npm 9 on. `doctor` used
+  to say only that `client.js` will not ship; it now adds the reason and the
+  fix (list the files, or use `"**/*"`). `verify` prints the same reason at
+  the pack stage, which is where a Node 18 user meets it. No check changes its
+  verdict and no exit code changes.
+- **`verify` names files that look like they were not meant to ship.** A
+  `files` list that ships `test/` or `.github/` still installs, so `doctor`
+  cannot fail it. After the `ok` line `verify` prints one non-blocking line on
+  stderr: `! also packed: … — if these are not meant to ship, remove them from
+  "files" in package.json`. `docs/` is not named, because many packages ship
+  it on purpose.
+- **`verify` says when it stopped before trying the bundle.** Running it
+  before `npm install` reported "the installed bundle does not mount", which
+  sends the reader to the bundle, when the testkit could not find jsdom. That
+  error is now reported as "the bundle was not tried", and the install hint
+  names the plugin folder the way the terminal sees it: no path when the
+  plugin folder is the working directory, a relative path when that stays
+  inside it, otherwise the absolute path. Exit code, stage and `check` name
+  are unchanged.
+- **Both READMEs say how to find the plugin in Discover and link to a new
+  tutorial.** A new section gives the URL of the market index this toolkit is
+  listed in, because the **Discover** tab ships with no index. The from-zero
+  tutorial lives in the repository (it is not part of the npm package) and is
+  written in Chinese; it follows `0.23.3` and covers the install pitfalls met
+  while shipping 0.23.1 and 0.23.2.
+
 ## 0.23.2
 
 - **`verify` mounts a React 18.3.1 production build again (Issue #274).**
