@@ -78,6 +78,27 @@ test('a plugin folder reached through a symlink is named by where it really is',
   });
 });
 
+test('a plugin folder whose name the shell would read is quoted', () => {
+  inScratch(({ base, plugin }) => {
+    const named = path.join(base, "my plugin's & $HOME");
+    fs.mkdirSync(named);
+    const error = missing(named);
+    assert.equal(
+      error.message,
+      `testkit needs ${ABSENT} where the plugin is installed: cd 'my plugin'\\''s & $HOME' && ${INSTALL}`,
+    );
+  });
+});
+
+test('a plugin folder whose name starts with a dash is not an option of cd', () => {
+  inScratch(({ base }) => {
+    const dashed = path.join(base, '-plugin');
+    fs.mkdirSync(dashed);
+    const error = missing(dashed);
+    assert.equal(error.message, `testkit needs ${ABSENT} where the plugin is installed: cd ./-plugin && ${INSTALL}`);
+  });
+});
+
 test('a plugin folder outside the working directory is named by its absolute path', () => {
   inScratch(() => {
     const other = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-env-hint-other-'));
