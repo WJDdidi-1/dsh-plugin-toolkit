@@ -110,14 +110,19 @@ test('each platform quotes what its own shell reads', () => {
   assert.equal(forShell('C:\\Users\\me\\my plugin', 'win32'), '"C:\\Users\\me\\my plugin"');
   assert.equal(forShell("C:\\Users\\me\\it's", 'win32'), `"C:\\Users\\me\\it's"`);
   assert.equal(forShell('hello-dsh', 'win32'), 'hello-dsh');
+  // A tilde is quoted everywhere: a shell may read it as a home directory.
+  assert.equal(forShell('C:\\Users\\RUNNER~1\\plugin', 'win32'), '"C:\\Users\\RUNNER~1\\plugin"');
+  assert.equal(forShell('/tmp/a~b', 'linux'), `'/tmp/a~b'`);
 });
 
 test('a plugin folder outside the working directory is named by its absolute path', () => {
   inScratch(() => {
     const other = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-env-hint-other-'));
     try {
+      // Quoted when the temporary folder itself has a character the shell reads,
+      // as `RUNNER~1` does on a Windows runner.
       const error = missing(other);
-      assert.equal(error.message, `testkit needs ${ABSENT} where the plugin is installed: cd ${path.resolve(other)} && ${INSTALL}`);
+      assert.equal(error.message, `testkit needs ${ABSENT} where the plugin is installed: cd ${forShell(path.resolve(other))} && ${INSTALL}`);
     } finally {
       fs.rmSync(other, { recursive: true, force: true });
     }
