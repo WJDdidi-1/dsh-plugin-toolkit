@@ -48,8 +48,10 @@ next: npm install && npm test && npm run doctor
 
 ```text
 dsh-plugin verify: stopped at mount
-  ✗ mount: the installed bundle does not mount: testkit needs jsdom where the plugin is installed: cd <你的工作目录>/hello-dsh && npm install --save-dev jsdom react react-dom
+  ✗ mount: the bundle was not tried: testkit needs jsdom where the plugin is installed: run npm install --save-dev jsdom react react-dom in this directory
 ```
+
+在插件目录之外运行时（例如 `verify hello-dsh`），最后一句换成 `cd hello-dsh && npm install --save-dev jsdom react react-dom`。已发布的 `0.23.2` 及更早版本把同一种情况写成 `the installed bundle does not mount: …`，还带一个解析后的绝对路径；输出虽然停在「挂载」这一步，Bundle 本身并没有问题，照最后一句装上依赖再跑即可。
 
 在 `dsh-plugin-toolkit@0.23.2` 中，包内 `README.md` 首屏已经把完整顺序补齐为：
 
@@ -207,6 +209,7 @@ hello-dsh-0.1.0.tgz
 - **为什么重要**：`package.json` 的 `files` 字段决定了哪些文件会被 `npm pack` 打包发布。如果漏掉 `client.js` 或 `cordis.patch.yml`，本地测试和 `doctor` 看工作区文件都在，但用户安装后的包里缺文件，面板会直接加载失败；反过来，如果把测试夹具或内部文档写进 `files`，又会把无关文件一起发布出去。
 - **如何发现**：发布前跑 `npm pack --dry-run` 查看 `Tarball Contents`，或者像 `dsh-plugin-toolkit` 那样把安装后的 tarball 作为测试边界来检查。
 - **`0.23.2` 的处理方式**：`hello-dsh` 脚手架生成的 `files` 白名单默认只包含运行所需的 4 个文件（`index.js`、`client.js`、`cordis.patch.yml`、`README.md`，外加 npm 自动包含的 `package.json`），不会把 `test/` 或 `.github/` 打进包里；同时 `dsh-plugin-toolkit@0.23.2` 自身也从 `package.json` 的 `files` 列表里移除了 6 个 `fixtures/` 测试夹具文件和内部审计文件 `docs/ecosystem-audit-2026-11-03.txt`。
+- **两个 `0.23.2` 还不会提醒的情况（`main` 分支已补上，待下一个版本发布）**：① `files` 写成 `["."]` 或 `["./"]` 看着像「全部打包」，实际一个文件都匹配不上（`"."` 在 npm 8–11 下都是如此，`"./"` 至少在 Node 18 自带的 npm 8 下如此），包里只剩 npm 总是包含的那几个文件。`doctor` 报缺文件时会附上这个原因，并建议列明文件或改用 `"**/*"`。② `files` 写得太宽时，测试、CI 配置和内部文档会跟着发布，而 `doctor` 只看工作区、看不出来。`verify` 会真实打包，并对包里疑似不该发布的文件给一行 `! also packed: …` 提示；它只是提示，不判失败。发布前跑一次 `verify` 就能看到。
 
 ## 5. 安装到 DSH 与后续发布（未在本机实际运行）
 
