@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import { requireFrom, TESTKIT_ENVIRONMENT_ERROR } from '../lib/testkit/env.mjs';
+import { forShell, requireFrom, TESTKIT_ENVIRONMENT_ERROR } from '../lib/testkit/env.mjs';
 import { mountFailureMessage } from '../lib/verify.mjs';
 
 const ABSENT = 'dsh-plugin-toolkit-absent-dependency';
@@ -78,15 +78,15 @@ test('a plugin folder reached through a symlink is named by where it really is',
   });
 });
 
-test('a plugin folder whose name the shell would read is quoted', () => {
-  inScratch(({ base, plugin }) => {
+const WINDOWS = process.platform === 'win32';
+
+test('a plugin folder whose name the shell would read is quoted the way this platform reads it', () => {
+  inScratch(({ base }) => {
     const named = path.join(base, "my plugin's & $HOME");
     fs.mkdirSync(named);
+    const quoted = WINDOWS ? `"my plugin's & $HOME"` : `'my plugin'\\''s & $HOME'`;
     const error = missing(named);
-    assert.equal(
-      error.message,
-      `testkit needs ${ABSENT} where the plugin is installed: cd 'my plugin'\\''s & $HOME' && ${INSTALL}`,
-    );
+    assert.equal(error.message, `testkit needs ${ABSENT} where the plugin is installed: cd ${quoted} && ${INSTALL}`);
   });
 });
 
@@ -95,8 +95,21 @@ test('a plugin folder whose name starts with a dash is not an option of cd', () 
     const dashed = path.join(base, '-plugin');
     fs.mkdirSync(dashed);
     const error = missing(dashed);
-    assert.equal(error.message, `testkit needs ${ABSENT} where the plugin is installed: cd ./-plugin && ${INSTALL}`);
+    const shown = `.${path.sep}-plugin`;
+    assert.equal(error.message, `testkit needs ${ABSENT} where the plugin is installed: cd ${shown} && ${INSTALL}`);
   });
+});
+
+test('each platform quotes what its own shell reads', () => {
+  // A POSIX shell: single quotes, a backslash is an escape, so a Windows path is quoted.
+  assert.equal(forShell('hello-dsh', 'linux'), 'hello-dsh');
+  assert.equal(forShell("my plugin's & $HOME", 'darwin'), `'my plugin'\\''s & $HOME'`);
+  assert.equal(forShell('C:\\Users\\me\\plugin', 'linux'), `'C:\\Users\\me\\plugin'`);
+  // Windows: double quotes, and `\` and `:` are plain characters of a path.
+  assert.equal(forShell('C:\\Users\\me\\plugin', 'win32'), 'C:\\Users\\me\\plugin');
+  assert.equal(forShell('C:\\Users\\me\\my plugin', 'win32'), '"C:\\Users\\me\\my plugin"');
+  assert.equal(forShell("C:\\Users\\me\\it's", 'win32'), `"C:\\Users\\me\\it's"`);
+  assert.equal(forShell('hello-dsh', 'win32'), 'hello-dsh');
 });
 
 test('a plugin folder outside the working directory is named by its absolute path', () => {
