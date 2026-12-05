@@ -1,9 +1,9 @@
 /**
- * Two `files` mistakes that install fine or read wrong: `"."` on its own, which
- * npm 8 through 11 treat as an empty list, and a list that also ships `test/`
- * or `.github/`. The first is a `doctor` failure that has to say why `"."`
- * loses files; the second is a notice `verify` prints after its `ok` line and
- * does not fail, because the package still installs.
+ * Two `files` mistakes that install fine or read wrong: `"."` or `"./"` on
+ * their own, which npm 8 treats as an empty list, and a list that also ships
+ * `test/` or `.github/`. The first is a `doctor` failure that has to say why
+ * the entry loses files; the second is a notice `verify` prints after its `ok`
+ * line and does not fail, because the package still installs.
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -12,16 +12,19 @@ import path from 'node:path';
 import test from 'node:test';
 
 import { run } from '../lib/cli.mjs';
-import { checkFilesList } from '../lib/doctor.mjs';
+import { checkFilesList, misleadingFilesEntry, tarballHoldsOnlyAlwaysIncluded } from '../lib/doctor.mjs';
 import { init } from '../lib/init.mjs';
 import { nonRuntimeFiles } from '../lib/verify.mjs';
 
-function recorder() {
-  const lines = [];
+/** stdout and stderr kept apart, so a line on the wrong stream fails a test. */
+function streams() {
+  const out = [];
+  const err = [];
   return {
-    lines,
-    log: (line) => lines.push(String(line)),
-    error: (line) => lines.push(String(line)),
+    out,
+    err,
+    log: (line) => out.push(String(line)),
+    error: (line) => err.push(String(line)),
   };
 }
 
@@ -37,14 +40,21 @@ function scaffold(files) {
 }
 
 const MISSING = 'files does not ship client.js, which package.json points at, so the installed plugin would be missing its own code';
-const WHY = '"." on its own matches nothing in npm 8 through 11, so list the files explicitly or use "**/*"';
+const FIX = 'so list the files explicitly or use "**/*"';
+const WHY_DOT = `; "." on its own matches nothing in npm 8 through 11, ${FIX}`;
+const WHY_DOT_SLASH = `; "./" matches nothing in npm 8, the npm of Node 18, and only means everything from npm 9 on, ${FIX}`;
 const panel = { main: 'index.js', exports: { '.': './index.js', './client': './client.js' } };
 
 test('a bare "." in files explains why the declared files are missing', () => {
-  assert.equal(checkFilesList({ ...panel, files: ['.'] }), `${MISSING}; ${WHY}`);
+  assert.equal(checkFilesList({ ...panel, files: ['.'] }), `${MISSING}${WHY_DOT}`);
 });
 
-test('a list without a bare "." keeps the exact missing-file line', () => {
+test('a bare "./" explains itself with the npm 8 limit, and "." wins when both are listed', () => {
+  assert.equal(checkFilesList({ ...panel, files: ['./'] }), `${MISSING}${WHY_DOT_SLASH}`);
+  assert.equal(checkFilesList({ ...panel, files: ['./', '.'] }), `${MISSING}${WHY_DOT}`);
+});
+
+test('a list without such an entry keeps the exact missing-file line', () => {
   assert.equal(checkFilesList({ ...panel, files: ['index.js'] }), MISSING);
 });
 
@@ -80,31 +90,66 @@ test('only paths that never run are named, and in pack order', () => {
   ]);
 });
 
-test('verify passes a plugin that ships its tests, and says so after the ok line', async () => {
+test('verify passes a plugin that ships its tests: ok on stdout, the notice on stderr', async () => {
   const dir = scaffold(['index.js', 'client.js', 'cordis.patch.yml', 'README.md', 'test', '.github']);
-  const io = recorder();
+  const io = streams();
   const code = await run(['verify', dir, '--no-mount'], io);
-  assert.equal(code, 0, io.lines.join('\n'));
-  assert.ok(io.lines.some((line) => line.startsWith('ok  packed ')), io.lines.join('\n'));
-  const notice = io.lines.find((line) => line.startsWith('  ! also packed:'));
-  assert.ok(notice, io.lines.join('\n'));
-  assert.match(notice, /test\/panel\.test\.mjs/);
-  assert.match(notice, /\.github\/workflows\/ci\.yml/);
-  assert.match(notice, /remove them from "files" in package\.json/);
-  assert.doesNotMatch(notice, /client\.js|index\.js|README\.md|cordis\.patch\.yml/);
+  assert.equal(code, 0, [...io.out, ...io.err].join('\n'));
+  assert.deepEqual(io.out.filter((line) => line.startsWith('ok  packed ')).length, 1);
+  assert.deepEqual(io.out.filter((line) => line.includes('also packed')), []);
+  assert.deepEqual(io.err, [
+    '  ! also packed: .github/workflows/ci.yml, test/panel.test.mjs — if these are not meant to ship, remove them from "files" in package.json',
+  ]);
 });
 
-test('the scaffold prints no notice', async () => {
+test('the scaffold leaves stderr free of the notice', async () => {
   const dir = scaffold(['index.js', 'client.js', 'cordis.patch.yml', 'README.md']);
-  const io = recorder();
-  assert.equal(await run(['verify', dir, '--no-mount'], io), 0, io.lines.join('\n'));
-  assert.deepEqual(io.lines.filter((line) => line.includes('also packed')), []);
+  const io = streams();
+  assert.equal(await run(['verify', dir, '--no-mount'], io), 0, [...io.out, ...io.err].join('\n'));
+  assert.ok(io.out.some((line) => line.startsWith('ok  packed ')));
+  assert.deepEqual(io.err.filter((line) => line.includes('also packed')), []);
 });
 
 test('doctor names the reason for a bare "." through the shipped CLI', async () => {
   const dir = scaffold(['.']);
-  const io = recorder();
-  assert.equal(await run(['doctor', dir], io), 1, io.lines.join('\n'));
-  const line = io.lines.find((item) => item.includes('files list:'));
+  const io = streams();
+  assert.equal(await run(['doctor', dir], io), 1, [...io.out, ...io.err].join('\n'));
+  const line = [...io.out, ...io.err].find((item) => item.includes('files list:'));
   assert.match(line, /^  ✗ files list: files does not ship client\.js, cordis\.patch\.yml, which package\.json points at, so the installed plugin would be missing its own code; "\." on its own matches nothing in npm 8 through 11, so list the files explicitly or use "\*\*\/\*"$/);
+});
+
+test('a bare "." and a bare "./" are named only as the reason for a tarball npm emptied', () => {
+  const manifest = { main: 'index.js', files: ['./'] };
+  assert.equal(misleadingFilesEntry(manifest).entry, './');
+  assert.equal(misleadingFilesEntry({ ...manifest, files: ['.', './'] }).entry, '.');
+  assert.equal(misleadingFilesEntry({ ...manifest, files: ['index.js'] }), null);
+  assert.equal(misleadingFilesEntry({ main: 'index.js' }), null);
+  // Only what npm always includes: the entry contributed nothing.
+  assert.equal(tarballHoldsOnlyAlwaysIncluded(['README.md', 'index.js', 'package.json'], manifest), true);
+  // One file from the entry shipped, so a missing file has another cause.
+  assert.equal(tarballHoldsOnlyAlwaysIncluded(['README.md', 'index.js', 'package.json', 'cordis.patch.yml'], manifest), false);
+  assert.equal(tarballHoldsOnlyAlwaysIncluded([], manifest), false);
+});
+
+test('verify names a bare "." at the pack stage, where the real tarball shows it', async () => {
+  const dir = scaffold(['.']);
+  const io = streams();
+  assert.equal(await run(['verify', dir, '--no-mount'], io), 1, [...io.out, ...io.err].join('\n'));
+  const lines = [...io.out, ...io.err];
+  assert.ok(lines.some((line) => /✗ pack: the tarball does not contain client\.js/.test(line)), lines.join('\n'));
+  assert.ok(
+    lines.includes(
+      '  ✗ pack: the files entry "." does not mean "everything in the folder"; "." on its own matches nothing in npm 8 through 11, so list the files explicitly or use "**/*"',
+    ),
+    lines.join('\n'),
+  );
+});
+
+test('a bare "./" passes doctor on the npm 9+ rules; the npm 8 case is met in verify', async () => {
+  // On npm 8 the same list packs nothing. That user meets the loss in the pack
+  // stage of `verify`, on a machine where npm really emptied the tarball.
+  const dir = scaffold(['./']);
+  const io = streams();
+  assert.equal(await run(['doctor', dir], io), 0, [...io.out, ...io.err].join('\n'));
+  assert.deepEqual(io.err, []);
 });
