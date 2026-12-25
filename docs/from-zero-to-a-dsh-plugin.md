@@ -2,11 +2,11 @@
 
 如果你想给自己或团队写一个 DeepSeek Harness（DSH）插件，最容易卡住的往往不是业务逻辑，而是包结构：`package.json` 里的导出字段、补丁声明、`files` 白名单，以及客户端面板怎么在没有浏览器的情况下跑测试。
 
-这篇教程以 `dsh-plugin-toolkit@0.23.3` 为准，带你从空目录初始化一个名为 `hello-dsh` 的右侧栏面板插件，走完开发、测试、体检、打包验证的全过程，并拆解三个常见坑在 `0.23.3` 里是怎么处理的。
+这篇教程以 `dsh-plugin-toolkit@0.24.0` 为准，带你从空目录初始化一个名为 `hello-dsh` 的右侧栏面板插件，走完开发、测试、体检、打包验证的全过程，并拆解三个常见坑在 `0.24.0` 里是怎么处理的。
 
 ## 环境要求
 
-- Node.js `>= 18` 与 `npm`
+- Node.js `>= 22` 与 `npm`
 - DeepSeek Harness `>= 0.2.0`（本文校验环境中的 `dsh --version` 输出为 `0.2.2-rc.5`）
 - 客户端测试依赖 `jsdom`、`react`、`react-dom`（脚手架会自动写入 `devDependencies`）
 
@@ -15,7 +15,7 @@
 在一个干净的工作目录下，运行脚手架命令创建 `hello-dsh`：
 
 ```sh
-npx dsh-plugin-toolkit@0.23.3 init ./hello-dsh --name hello-dsh --title "Hello DSH"
+npx dsh-plugin-toolkit@0.24.0 init ./hello-dsh --name hello-dsh --title "Hello DSH"
 ```
 
 实际输出（第一行路径会展开为当前工作目录的绝对路径）：
@@ -36,7 +36,7 @@ next: npm install && npm test && npm run doctor
 
 脚手架生成的几个核心文件各自承担不同职责：
 
-- `package.json`：声明了 `"type": "module"`、`engines.dsh: ">=0.2.0"`、`exports["."]`（指向 `./index.js`）、`exports["./client"]`（指向 `./client.js`）、`dsh.bundle.patch` 与 `dsh.client`，以及 `files` 白名单。
+- `package.json`：声明了 `"type": "module"`、`engines.node: ">=22"`、`engines.dsh: ">=0.2.0"`、`exports["."]`（指向 `./index.js`）、`exports["./client"]`（指向 `./client.js`）、`dsh.bundle.patch` 与 `dsh.client`，以及 `files` 白名单。
 - `index.js`：Node 侧入口，导出 `name` 和 `apply()`。纯前端面板通常不需要在这里写逻辑，但这个导出必须存在。
 - `client.js`：浏览器侧 bundle，调用 `window.__ModuleLoader__.load({ id, factory })`，向右侧栏注册 `sidebarRightTabs` 类型和 `sidebar.right.pane.tab` 插槽。
 - `cordis.patch.yml`：声明插件名称与默认配置，供 DSH 加载器识别。
@@ -53,7 +53,7 @@ dsh-plugin verify: stopped at mount
 
 在插件目录之外运行时（例如 `verify hello-dsh`），最后一句换成 `cd hello-dsh && npm install --save-dev jsdom react react-dom`。已发布的 `0.23.2` 及更早版本把同一种情况写成 `the installed bundle does not mount: …`，还带一个解析后的绝对路径；输出虽然停在「挂载」这一步，Bundle 本身并没有问题，照最后一句装上依赖再跑即可。
 
-在 `dsh-plugin-toolkit@0.23.3` 中，包内 `README.md` 首屏已经把完整顺序补齐为：
+在 `dsh-plugin-toolkit@0.24.0` 中，包内 `README.md` 首屏已经把完整顺序补齐为：
 
 ```sh
 npx dsh-plugin-toolkit@latest init ./my-panel --name my-panel
@@ -237,7 +237,7 @@ npx dsh-plugin release . --dry-run
 
 | 阶段 | 命令 | 作用 |
 | --- | --- | --- |
-| 初始化 | `npx dsh-plugin-toolkit@0.23.3 init ./hello-dsh --name hello-dsh --title "Hello DSH"` | 生成可直接通过检查的插件骨架 |
+| 初始化 | `npx dsh-plugin-toolkit@0.24.0 init ./hello-dsh --name hello-dsh --title "Hello DSH"` | 生成可直接通过检查的插件骨架 |
 | 单元测试 | `npm test` | 在 `jsdom` 中挂载 `client.js` 并测试交互 |
 | 快速预览 | `npx dsh-plugin mount ./client.js` | 在终端打印面板渲染文本 |
 | 静态体检 | `npm run doctor` | 检查 manifest、导出、补丁与 README |

@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-toolkit",
-  "version": "0.23.3",
+  "version": "0.24.0",
   "description": "Preflight, release and test DeepSeek Harness plugins: check a folder or any GitHub repository, wait for npm to actually serve the version, and keep the market index honest.",
   "type": "module",
   "bin": {
@@ -38,7 +38,7 @@
     "scripts/preview.mjs"
   ],
   "engines": {
-    "node": ">=18",
+    "node": ">=22",
     "dsh": ">=0.2.0"
   },
   "keywords": [

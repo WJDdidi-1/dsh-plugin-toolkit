@@ -1,3 +1,27 @@
+## 0.24.0
+
+- **Node 22 or newer is required; Node 18 and 20 are no longer supported or
+  tested.** `engines.node` moves from `>=18` to `>=22`, and the CI matrix drops
+  its Node 18 and 20 legs, so it now runs Node 22, 24 and 26 on Linux, Windows
+  and Intel macOS. The reason is the host: DeepSeek Harness 0.21.2 (`dsh-tui`)
+  declares `^22.19 || >=24`, so the host itself supports no Node below 22.19.
+  The sibling plugins `dsh-plugin-example` and `ai-context-doctor` already
+  declare `>=22` and test 22, 24 and 26. This is a breaking change for anyone
+  running the toolkit on Node 18 or 20: 0.23.3 is the last release that
+  declares support for them, so stay there or move to Node 22 or newer.
+  `.github/required-checks.json` drops the six Node 18 and 20 job names with
+  the matrix, so the publish gate still asks for exactly the jobs that run.
+- **The Node 18 path guard is gone.** `test/node18-paths.test.mjs` kept
+  `import.meta.dirname` and `import.meta.filename` out of the shipped sources
+  because Node 18 does not have them (they arrived in Node 20.11 and 21.2).
+  Every Node this release supports has them, so the guard protects nothing
+  any more. Shipped behaviour is unchanged; one stale comment line in
+  `scripts/preview.mjs` went with the guard.
+- **`init` scaffolds the same floor.** A new plugin gets `engines.node`
+  `>=22`, a README row that says so, and a CI matrix of 22, 24 and 26. The
+  floor is read from this package's own manifest, and `test/init.test.mjs`
+  fails if the scaffold drifts from it.
+
 ## 0.23.3
 
 - **`doctor` and `verify` say why a bare `"."` or `"./"` in `files` loses

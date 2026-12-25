@@ -46,6 +46,7 @@ function scaffoldOf() {
   return {
     packageJson: JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')),
     ci: fs.readFileSync(path.join(dir, '.github', 'workflows', 'ci.yml'), 'utf8'),
+    readme: fs.readFileSync(path.join(dir, 'README.md'), 'utf8'),
   };
 }
 
@@ -307,6 +308,22 @@ test('the scaffold pins the toolkit that generated it, not a number typed once',
   assert.match(scaffold.ci, new RegExp(`version: ${version.replace(/\./g, '\\.')}`));
   // doctor reads the working copy; the generated workflow has to check the tarball.
   assert.equal(/npx --yes dsh-plugin-toolkit@[\d.]+ doctor/.test(scaffold.ci), false);
+});
+
+test('the scaffold promises no Node this toolkit does not run on', () => {
+  const toolkit = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  const { packageJson, ci, readme } = scaffoldOf();
+  const shown = String(toolkit.engines.node).replace(/^>=/u, '>= ');
+
+  // The manifest floor is the toolkit's own, so the two cannot drift.
+  assert.equal(packageJson.engines.node, toolkit.engines.node);
+  // The README tells the reader the same floor.
+  assert.ok(readme.includes(`| Node | ${shown} | the host half |`), readme);
+  // The generated workflow tests the floor and never a Node below it.
+  const matrix = /node: \[([^\]]+)\]/u.exec(ci)[1].split(',').map((value) => Number(value.trim()));
+  const floor = Number(/^>=(\d+)/u.exec(toolkit.engines.node)[1]);
+  assert.deepEqual(matrix, [22, 24, 26]);
+  assert.equal(Math.min(...matrix), floor, `the generated CI does not start at the floor ${toolkit.engines.node}`);
 });
 
 test('the scaffolded README carries the badge, so every new plugin links back', async () => {
