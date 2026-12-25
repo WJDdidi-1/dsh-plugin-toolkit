@@ -13,7 +13,6 @@ import { fileURLToPath } from 'node:url';
 import { requireFrom } from '../lib/testkit/env.mjs';
 import { createHost, createFetch, mountClient } from '../lib/testkit/index.mjs';
 
-// `import.meta.dirname` is Node 20.11+, and this package supports Node 18.
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = process.argv[2] ?? '/tmp/kit-preview.html';
 

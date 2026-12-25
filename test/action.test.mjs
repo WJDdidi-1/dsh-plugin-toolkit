@@ -10,7 +10,6 @@ import { fileURLToPath } from 'node:url';
 
 import { HELP } from '../lib/cli.mjs';
 
-// `import.meta.dirname` is Node 20.11+, and this package supports 18.
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ACTION = fs.readFileSync(path.join(ROOT, 'action.yml'), 'utf8');
 const README = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
