@@ -113,7 +113,7 @@ The first three are static: `doctor` and `verify` catch them without the app run
 
 ## Requirements
 
-- Node.js 18 or newer (the registry is read with `fetch`; no runtime dependencies)
+- Node.js 22 or newer (the registry is read with `fetch`; no runtime dependencies)
 - Git and `gh` on `PATH` for the steps that touch GitHub
 - DeepSeek Harness `>=0.2.0` — the version whose market index carries `engines.dsh`, which is what makes the range check meaningful
 - For `testkit`: `jsdom`, `react` and `react-dom` as dev dependencies (`npm install --save-dev jsdom react react-dom`)
