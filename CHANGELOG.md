@@ -11,6 +11,11 @@
   declares support for them, so stay there or move to Node 22 or newer.
   `.github/required-checks.json` drops the six Node 18 and 20 job names with
   the matrix, so the publish gate still asks for exactly the jobs that run.
+- **The Node 18 path guard is gone.** `test/node18-paths.test.mjs` kept
+  `import.meta.dirname` and `import.meta.filename` out of the shipped sources
+  because Node 18 does not have them (they arrived in Node 20.11 and 21.2).
+  Every Node this release supports has them, so the guard protects nothing
+  any more. The shipped sources are unchanged.
 
 ## 0.23.3
 
