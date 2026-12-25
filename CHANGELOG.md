@@ -15,7 +15,12 @@
   `import.meta.dirname` and `import.meta.filename` out of the shipped sources
   because Node 18 does not have them (they arrived in Node 20.11 and 21.2).
   Every Node this release supports has them, so the guard protects nothing
-  any more. The shipped sources are unchanged.
+  any more. Shipped behaviour is unchanged; one stale comment line in
+  `scripts/preview.mjs` went with the guard.
+- **`init` scaffolds the same floor.** A new plugin gets `engines.node`
+  `>=22`, a README row that says so, and a CI matrix of 22, 24 and 26. The
+  floor is read from this package's own manifest, and `test/init.test.mjs`
+  fails if the scaffold drifts from it.
 
 ## 0.23.3
 
